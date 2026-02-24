@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Life Cycles - Gesture Control</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+</head>
+
+<body class="bg-gradient-to-br from-sky-100 via-emerald-100 to-amber-100 min-h-screen p-6 sm:p-10">
+  <div id="root"></div>
+
+  <script>
+    // ------------------------
+    // Data
+    // ------------------------
+    const animals = {
+      butterfly: [
+        {
+          name: "Egg (Stage 1)",
+          shortName: "Egg",
+          description: "A butterfly starts life as a tiny egg laid carefully on a leaf.",
+          funFact: "Butterfly eggs are often glued to the leaf with a sticky fluid so they do not fall off.",
+          color: "from-lime-300 to-emerald-400",
+          soundFreq: 200,
+          imageUrl: "https://www.natgeokids.com/wp-content/uploads/2014/05/Butterfly-life-cycle-3.jpeg"
+        },
+        {
+          name: "Caterpillar (Stage 2)",
+          shortName: "Caterpillar",
+          description: "The egg hatches into a caterpillar that eats and grows very quickly.",
+          funFact: "Many caterpillars can grow more than 100 times their original size and shed their skin several times.",
+          color: "from-emerald-300 to-green-500",
+          soundFreq: 300,
+          imageUrl: "https://www.natgeokids.com/wp-content/uploads/2014/05/Butterfly-life-cycle-8.jpeg"
+        },
+        {
+          name: "Chrysalis (Stage 3)",
+          shortName: "Chrysalis",
+          description: "The caterpillar makes a hard case called a chrysalis where big changes happen.",
+          funFact: "Inside the chrysalis, the caterpillar's body is reorganized into a butterfly.",
+          color: "from-amber-200 to-lime-400",
+          soundFreq: 400,
+          imageUrl: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTaVql3wYL9QZ-CoAzjYELvGOWUD6cHMjxqsw&s"
+        },
+        {
+          name: "Butterfly (Stage 4)",
+          shortName: "Butterfly",
+          description: "The adult butterfly comes out, dries its wings, and is ready to fly.",
+          funFact: "Adult butterflies sip nectar using a long tube called a proboscis, like a drinking straw.",
+          color: "from-fuchsia-300 to-orange-400",
+          soundFreq: 600,
+          imageUrl: "https://www.natgeokids.com/wp-content/uploads/2014/05/Butterfly-life-cycle-7.jpeg"
+        }
+      ],
+      frog: [
+        {
+          name: "Eggs (Stage 1)",
+          shortName: "Eggs",
+          description: "A frog begins life as a cluster of soft eggs in the water.",
+          funFact: "Frog eggs are called spawn and are usually laid in large jelly-like clumps.",
+          color: "from-sky-300 to-sky-500",
+          soundFreq: 220,
+          imageUrl: "https://cdn.creatureandcoagency.com/uploads/2021/03/FrogLifecycle_Body_5.png"
+        },
+        {
+          name: "Tadpole (Stage 2)",
+          shortName: "Tadpole",
+          description: "The egg hatches into a tadpole with a tail that swims in water.",
+          funFact: "Tadpoles breathe with gills, a bit like fish, before they grow lungs.",
+          color: "from-emerald-300 to-emerald-500",
+          soundFreq: 320,
+          imageUrl: "https://cdn.creatureandcoagency.com/uploads/2021/03/FrogLifecycle_Body_6.png"
+        },
+        {
+          name: "Tadpole with legs (Stage 3)",
+          shortName: "Tadpole + legs",
+          description: "The tadpole grows back legs and then front legs. The tail gets shorter.",
+          funFact: "As legs grow, the tadpole's tail starts to shrink and is absorbed by the body.",
+          color: "from-lime-300 to-emerald-400",
+          soundFreq: 420,
+          imageUrl: "https://cdn.creatureandcoagency.com/uploads/2021/03/FrogLifecycle_Body_2.png"
+        },
+        {
+          name: "Adult frog (Stage 4)",
+          shortName: "Frog",
+          description: "The frog is now an adult and can live on land and in water.",
+          funFact: "Adult frogs catch insects with long sticky tongues that flip out very quickly.",
+          color: "from-green-400 to-emerald-600",
+          soundFreq: 520,
+          imageUrl: "https://cdn.creatureandcoagency.com/uploads/2021/03/FrogLifecycle_Body_7.png"
+        }
+      ],
+      salamander: [
+        {
+          name: "Eggs (Stage 1)",
+          shortName: "Eggs",
+          description: "A salamander lays soft eggs in water or moist places.",
+          funFact: "Salamander eggs are protected by a clear jelly coating that keeps them safe.",
+          color: "from-violet-300 to-purple-400",
+          soundFreq: 210,
+          imageUrl: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTbn9X4Vhqtw_tlpRS8IvNrGsUd0pXWAhPHyw&s"
+        },
+        {
+          name: "Larva (Stage 2)",
+          shortName: "Larva",
+          description: "The larva hatches with gills to breathe underwater and a long tail for swimming.",
+          funFact: "Baby salamanders look like tiny dragons with feathery gills on their heads!",
+          color: "from-orange-300 to-red-400",
+          soundFreq: 310,
+          imageUrl: "https://media.sciencephoto.com/c0/41/69/42/c0416942-800px-wm.jpg"
+        },
+        {
+          name: "Young salamander (Stage 3)",
+          shortName: "Young",
+          description: "The salamander develops lungs and legs, and starts to lose its gills.",
+          funFact: "Some salamanders can regrow lost legs and tails throughout their lives.",
+          color: "from-amber-300 to-orange-500",
+          soundFreq: 410,
+          imageUrl: "https://a-z-animals.com/media/2022/09/shutterstock_309433754.jpg"
+        },
+        {
+          name: "Adult salamander (Stage 4)",
+          shortName: "Adult",
+          description: "The adult salamander lives on land in damp places and hunts for food.",
+          funFact: "Salamanders have special skin that must stay moist, so they love rainy weather!",
+          color: "from-red-400 to-rose-500",
+          soundFreq: 510,
+          imageUrl: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQUnUxfmzHH3_m9taaw-cOgIyYDAa7I47jslA&s"
+        }
+      ]
+    };
+
+    let currentAnimalKey = "butterfly";
+    let currentStage = 0;
+    let mediapipeCamera = null;
+    let lastGestureTime = 0;
+
+    function getCurrentStages() {
+      return animals[currentAnimalKey];
+    }
+
+    // ------------------------
+    // Audio + particles
+    // ------------------------
+    function playSound(frequency) {
+      try {
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        oscillator.frequency.value = frequency;
+        oscillator.type = "sine";
+        gainNode.gain.setValueAtTime(0.25, audioContext.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+        oscillator.start(audioContext.currentTime);
+        oscillator.stop(audioContext.currentTime + 0.3);
+      } catch (e) {
+        console.log("Audio not supported");
+      }
+    }
+
+    function createParticles() {
+      const container = document.getElementById("particles");
+      if (!container) return;
+      container.innerHTML = "";
+      for (let i = 0; i < 16; i++) {
+        const particle = document.createElement("div");
+        particle.className = "absolute rounded-full bg-white opacity-60 animate-ping";
+        particle.style.left = Math.random() * 100 + "%";
+        particle.style.top = Math.random() * 100 + "%";
+        particle.style.width = Math.random() * 10 + 6 + "px";
+        particle.style.height = particle.style.width;
+        particle.style.animationDuration = Math.random() * 2 + 1.2 + "s";
+        container.appendChild(particle);
+      }
+      setTimeout(() => (container.innerHTML = ""), 2500);
+    }
+
+    // ------------------------
+    // Illustration renderer
+    // ------------------------
+    function updateIllustration() {
+      const container = document.getElementById("illustration");
+      if (!container) return;
+
+      const stages = getCurrentStages();
+      const stage = stages[currentStage];
+      
+      container.innerHTML = `
+        <img 
+          src="${stage.imageUrl}" 
+          alt="${stage.name}"
+          class="w-full h-full object-cover rounded-2xl shadow-lg"
+          onerror="this.onerror=null; this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 400 400%22%3E%3Crect fill=%22%23e5e7eb%22 width=%22400%22 height=%22400%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22 fill=%22%23374151%22 font-family=%22sans-serif%22 font-size=%2220%22%3EImage Loading...%3C/text%3E%3C/svg%3E';"
+        />
+      `;
+    }
+
+    // ------------------------
+    // Stage UI updates
+    // ------------------------
+    function updateStage() {
+      const stages = getCurrentStages();
+      const stage = stages[currentStage];
+
+      document.getElementById("stage-name").textContent = stage.name;
+      document.getElementById("stage-description").textContent = stage.description;
+      document.getElementById("stage-funfact").textContent = stage.funFact;
+      document.getElementById("stage-label").textContent =
+        `Step ${currentStage + 1} of ${stages.length}`;
+      document.getElementById("stage-bg").className =
+        `absolute inset-0 bg-gradient-to-br ${stage.color} opacity-15 transition-all duration-700`;
+
+      document.querySelectorAll(".progress-dot").forEach((dot, i) => {
+        if (i === currentStage) {
+          dot.className =
+            "progress-dot h-3 w-14 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 shadow";
+        } else if (i < currentStage) {
+          dot.className = "progress-dot h-3 w-3 rounded-full bg-emerald-400";
+        } else {
+          dot.className = "progress-dot h-3 w-3 rounded-full bg-slate-300";
+        }
+      });
+
+      const title = document.getElementById("main-title");
+      const topic = document.getElementById("topic-label");
+      if (currentAnimalKey === "butterfly") {
+        title.textContent = "Butterfly Life Cycle";
+        topic.textContent = "Metamorphosis";
+      } else if (currentAnimalKey === "frog") {
+        title.textContent = "Frog Life Cycle";
+        topic.textContent = "Amphibian Changes";
+      } else if (currentAnimalKey === "salamander") {
+        title.textContent = "Salamander Life Cycle";
+        topic.textContent = " Amphibian Growth";
+      }
+
+      updateIllustration();
+      createParticles();
+      playSound(stage.soundFreq);
+    }
+
+    function switchAnimal(key) {
+      if (!animals[key]) return;
+      currentAnimalKey = key;
+      currentStage = 0;
+      updateStage();
+    }
+
+    // ------------------------
+    // Gesture detection helpers
+    // ------------------------
+    // This function analyzes hand landmarks to determine which fingers are extended
+    function getFingerState(hand) {
+      // Hand landmarks: 0=wrist, 4=thumb tip, 8=index tip, 12=middle tip, 16=ring tip, 20=pinky tip
+      // Compare fingertips to middle joints to see if fingers are extended
+      
+      const wrist = hand[0];
+      
+      // For thumb: check if it's extended away from palm (more strict threshold)
+      // Compare thumb tip (4) with base of index finger (5)
+      const thumbTip = hand[4];
+      const indexBase = hand[5];
+      const thumbDistance = Math.sqrt(
+        Math.pow(thumbTip.x - indexBase.x, 2) + 
+        Math.pow(thumbTip.y - indexBase.y, 2)
+      );
+      const thumbExtended = thumbDistance > 0.12; // Increased threshold for more accuracy
+      
+      // For other fingers: compare tip with middle joint (PIP)
+      // Need significant vertical distance to count as extended
+      const indexExtended = (hand[8].y < hand[6].y - 0.04);
+      const middleExtended = (hand[12].y < hand[10].y - 0.04);
+      const ringExtended = (hand[16].y < hand[14].y - 0.04);
+      const pinkyExtended = (hand[20].y < hand[18].y - 0.04);
+      
+      return {
+        thumb: thumbExtended,
+        index: indexExtended,
+        middle: middleExtended,
+        ring: ringExtended,
+        pinky: pinkyExtended
+      };
+    }
+    
+    // This function identifies specific hand gestures based on which fingers are extended
+    function detectGesture(hand) {
+      const fingers = getFingerState(hand);
+      const extendedCount = Object.values(fingers).filter(v => v).length;
+      
+      // ✋ Open Palm: All five fingers are extended (check this first)
+      if (extendedCount === 5 && fingers.thumb && fingers.index && fingers.middle && fingers.ring && fingers.pinky) {
+        return "openpalm";
+      }
+      
+      // 👍 Thumbs Up: Only thumb is extended, all other fingers are closed
+      if (fingers.thumb && !fingers.index && !fingers.middle && !fingers.ring && !fingers.pinky && extendedCount === 1) {
+        return "thumbsup";
+      }
+      
+      // ✌️ Peace Sign / Victory: Only index and middle fingers are extended
+      if (fingers.index && fingers.middle && !fingers.ring && !fingers.pinky && !fingers.thumb && extendedCount === 2) {
+        return "peace";
+      }
+      
+      // ✊ Fist: No fingers are extended (all are closed) - most strict check
+      if (extendedCount === 0 && !fingers.thumb && !fingers.index && !fingers.middle && !fingers.ring && !fingers.pinky) {
+        return "fist";
+      }
+      
+      return null; // No recognized gesture
+    }
+
+    // ------------------------
+    // Gesture handling
+    // ------------------------
+    function onResults(results) {
+      const now = Date.now();
+
+      // If no hands detected, do nothing
+      if (!results.multiHandLandmarks || results.multiHandLandmarks.length === 0) {
+        return;
+      }
+
+      // Cooldown between gestures to prevent rapid triggering (increased to 2 seconds)
+      if (now - lastGestureTime < 2000) {
+        return;
+      }
+
+      // Check each detected hand for gestures
+      for (const hand of results.multiHandLandmarks) {
+        const gesture = detectGesture(hand);
+        
+        if (!gesture) continue; // No recognized gesture, check next hand
+
+        lastGestureTime = now;
+        const gestureLabel = document.getElementById("gesture-detected");
+        
+        // 👍 Thumbs Up - Advance to next stage
+        if (gesture === "thumbsup") {
+          const stages = getCurrentStages();
+          currentStage = (currentStage + 1) % stages.length;
+          updateStage();
+          gestureLabel.textContent = "👍 Thumbs up! Next stage!";
+          gestureLabel.className = "absolute bottom-2 left-1/2 transform -translate-x-1/2 bg-emerald-400 text-white px-4 py-2 rounded-full font-semibold text-xs shadow";
+          
+        // ✋ Open Palm - Currently reserved for future features
+        } else if (gesture === 'openpalm') {
+    const stages = getCurrentStages();
+    currentStage = Math.max(0, currentStage - 1);  // Go previous, prevent < 0
+    updateStage();
+    gestureLabel.textContent = 'Open palm! Previous stage!';
+    gestureLabel.className = 'absolute bottom-2 left-12 transform -translate-x-12 bg-blue-400 text-white px-4 py-2 rounded-full font-semibold text-xs shadow';
+
+        // ✊ Fist - Cycle through different animals (butterfly → frog → salamander)
+        } else if (gesture === "fist") {
+          const animalKeys = ["butterfly", "frog", "salamander"];
+          const currentIndex = animalKeys.indexOf(currentAnimalKey);
+          const nextIndex = (currentIndex + 1) % animalKeys.length;
+          switchAnimal(animalKeys[nextIndex]);
+          gestureLabel.textContent = "✊ Fist! Switching animal!";
+          gestureLabel.className = "absolute bottom-2 left-1/2 transform -translate-x-1/2 bg-orange-400 text-white px-4 py-2 rounded-full font-semibold text-xs shadow";
+        }
+        
+        // Show the gesture feedback message
+        gestureLabel.style.display = "block";
+        setTimeout(() => {
+          gestureLabel.style.display = "none";
+        }, 1500);
+        
+        break; // Only process the first detected gesture
+      }
+    }
+
+    async function startCamera() {
+      try {
+        const video = document.getElementById("video");
+
+        const hands = new Hands({
+          locateFile: (file) =>
+            `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+        });
+
+        hands.setOptions({
+          maxNumHands: 2,
+          modelComplexity: 0,
+          minDetectionConfidence: 0.6,
+          minTrackingConfidence: 0.6
+        });
+
+        hands.onResults(onResults);
+
+        mediapipeCamera = new Camera(video, {
+          onFrame: async () => {
+            await hands.send({ image: video });
+          },
+          facingMode: "user",
+          width: 640,
+          height: 480
+        });
+
+        mediapipeCamera.start();
+
+        document.getElementById("start-btn").disabled = true;
+        document.getElementById("stop-btn").disabled = false;
+        document.getElementById("camera-status").textContent = "Camera ON";
+      } catch (err) {
+        alert("Please allow camera access! " + err.message);
+      }
+    }
+
+    function stopCamera() {
+      if (mediapipeCamera) {
+        mediapipeCamera.stop();
+        mediapipeCamera = null;
+      }
+      document.getElementById("start-btn").disabled = false;
+      document.getElementById("stop-btn").disabled = true;
+      document.getElementById("camera-status").textContent = "Camera OFF";
+    }
+
+    function nextStage() {
+      const stages = getCurrentStages();
+      currentStage = (currentStage + 1) % stages.length;
+      updateStage();
+    }
+
+    function previousStage() {
+      const stages = getCurrentStages();
+      currentStage = (currentStage - 1 + stages.length) % stages.length;
+      updateStage();
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      updateStage();
+    });
+  </script>
+
+  <!-- Layout -->
+  <div class="max-w-6xl mx-auto space-y-8">
+    <!-- Title + animal selector -->
+    <div class="bg-white rounded-3xl shadow-xl px-6 py-5 border-4 border-dashed border-amber-300 space-y-3">
+      <div class="flex flex-col sm:flex-row items-center gap-4">
+        <div class="flex-1 text-center sm:text-left">
+          <p class="text-xs tracking-widest uppercase text-sky-600 font-semibold mb-1">
+            Science Time · Life Cycles
+          </p>
+          <h1 id="main-title" class="text-3xl sm:text-4xl font-extrabold text-sky-900 mb-1">
+            Butterfly Life Cycle
+          </h1>
+          <p class="text-sm sm:text-base text-slate-700">
+            Use hand gestures to explore each stage and learn how animals grow and change.
+          </p>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+          <span class="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+            Today's Topic
+          </span>
+          <span
+            id="topic-label"
+            class="inline-flex items-center justify-center rounded-full bg-amber-300 px-4 py-1 text-sm font-bold text-amber-900 shadow-sm"
+          >
+             Metamorphosis
+          </span>
+        </div>
+      </div>
+
+      <!-- Animal selector -->
+      <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700">
+        <span>Choose an animal:</span>
+        <button
+          onclick="switchAnimal('butterfly')"
+          class="px-3 py-1 rounded-full bg-pink-200 hover:bg-pink-300"
+        >
+          Butterfly
+        </button>
+        <button
+          onclick="switchAnimal('frog')"
+          class="px-3 py-1 rounded-full bg-green-200 hover:bg-green-300"
+        >
+           Frog
+        </button>
+        <button
+          onclick="switchAnimal('salamander')"
+          class="px-3 py-1 rounded-full bg-orange-200 hover:bg-orange-300"
+        >
+          Salamander
+        </button>
+      </div>
+    </div>
+
+    <div class="grid lg:grid-cols-3 gap-6">
+      <!-- Main learning card -->
+      <div class="lg:col-span-2">
+        <div
+          class="bg-white rounded-3xl shadow-2xl p-6 sm:p-8 relative overflow-hidden border-4 border-sky-200"
+          style="min-height: 560px;"
+        >
+          <div
+            id="stage-bg"
+            class="absolute inset-0 bg-gradient-to-br from-lime-300 to-emerald-400 opacity-15 transition-all duration-700"
+          ></div>
+          <div id="particles" class="absolute inset-0"></div>
+
+          <div class="relative z-10 mb-4 flex items-center justify-between">
+            <div>
+              <p
+                id="stage-label"
+                class="inline-flex items-center rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-700"
+              >
+                Step 1 of 4
+              </p>
+              <h2
+                id="stage-name"
+                class="mt-2 text-2xl sm:text-3xl font-extrabold text-emerald-900"
+              >
+                Egg (Stage 1)
+              </h2>
+            </div>
+            <div class="hidden sm:flex flex-col items-end text-xs text-slate-700">
+              <span class="font-semibold">Quick gestures:</span>
+              <span>👍 Next ·  ✋ Back · ✊ Switch</span>
+            </div>
+          </div>
+
+          <div class="relative z-10 grid md:grid-cols-2 gap-4 md:gap-6 items-center">
+            <!-- Text info -->
+            <div class="space-y-3">
+              <div class="bg-amber-50 rounded-2xl px-4 py-3 border border-amber-200">
+                <p class="text-sm font-bold text-amber-900 mb-1 flex items-center gap-1">
+                 What happens?
+                </p>
+                <p id="stage-description" class="text-sm text-slate-800">
+                  A butterfly starts life as a tiny egg laid carefully on a leaf.
+                </p>
+              </div>
+              <div class="bg-sky-50 rounded-2xl px-4 py-3 border border-sky-200">
+                <p class="text-sm font-bold text-sky-900 mb-1 flex items-center gap-1">
+                   Fun fact
+                </p>
+                <p id="stage-funfact" class="text-sm text-slate-800"></p>
+              </div>
+              <div class="bg-emerald-50 rounded-2xl px-4 py-3 border border-emerald-200">
+                <p class="text-xs font-bold text-emerald-900 mb-1 flex items-center gap-1">
+                   Teacher tip
+                </p>
+                <p class="text-sm text-slate-800">
+                  Try drawing your own life cycle chart with arrows for each animal and compare how they are the same and different.
+                </p>
+              </div>
+            </div>
+
+            <!-- Illustration -->
+            <div
+              id="illustration"
+              class="relative z-10 h-72 flex items-center justify-center bg-white/70 rounded-3xl border border-sky-100 overflow-hidden"
+            ></div>
+          </div>
+
+          <div
+            class="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-6"
+          >
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+                Life cycle steps
+              </span>
+              <div class="flex items-center gap-2">
+                <div
+                  class="progress-dot h-3 w-14 rounded-full bg-gradient-to-r from-amber-400 to-orange-500"
+                ></div>
+                <div class="progress-dot h-3 w-3 rounded-full bg-slate-300"></div>
+                <div class="progress-dot h-3 w-3 rounded-full bg-slate-300"></div>
+                <div class="progress-dot h-3 w-3 rounded-full bg-slate-300"></div>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button
+                onclick="previousStage()"
+                class="inline-flex items-center justify-center px-4 py-2 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-semibold shadow-md"
+              >
+                ◀ Back
+              </button>
+              <button
+                onclick="nextStage()"
+                class="inline-flex items-center justify-center px-4 py-2 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-sm font-semibold shadow-md"
+              >
+                Next ▶
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Side Panel -->
+      <div class="space-y-5">
+        <!-- Camera card -->
+        <div class="bg-white rounded-3xl shadow-xl p-5 border-4 border-emerald-200">
+          <p class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-800 uppercase tracking-wide mb-2">
+            <span
+              class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-400 text-white text-xs font-bold"
+            >
+              1
+            </span>
+            Turn on your camera
+          </p>
+
+          <div class="relative bg-slate-900 rounded-2xl overflow-hidden h-44 mb-3">
+            <video
+              id="video"
+              class="w-full h-full object-cover transform -scale-x-100"
+              playsinline
+              muted
+            ></video>
+            <div
+              id="camera-status"
+              class="absolute top-2 left-2 px-3 py-1 bg-emerald-500 text-white text-xs rounded-full font-semibold"
+            >
+              Camera OFF
+            </div>
+            <div
+              id="gesture-detected"
+              style="display: none;"
+              class="absolute bottom-2 left-1/2 transform -translate-x-1/2 bg-amber-300 text-amber-900 px-4 py-2 rounded-full font-semibold text-xs shadow"
+            >
+              Nice gesture! Moving to the next stage!
+            </div>
+          </div>
+
+          <div class="flex gap-2 mb-3">
+            <button
+              id="start-btn"
+              onclick="startCamera()"
+              class="flex-1 py-2 px-4 rounded-full font-semibold text-xs bg-emerald-500 text-white shadow hover:bg-emerald-600"
+            >
+              Start Camera
+            </button>
+            <button
+              id="stop-btn"
+              onclick="stopCamera()"
+              disabled
+              class="flex-1 py-2 px-4 rounded-full font-semibold text-xs bg-slate-200 text-slate-500 cursor-not-allowed"
+            >
+              Stop Camera
+            </button>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl p-3 space-y-1 text-xs text-slate-700">
+            <p class="font-bold text-slate-800 mb-1">Gesture Controls:</p>
+            <p>👍 <span class="font-semibold">Thumbs Up</span> - Next stage</p>
+           <p>✋ <span class="font-semibold">Open Palm</span> - Previous stage</p>
+            <p>✊ <span class="font-semibold">Fist</span> - Switch animal</p>
+          </div>
+        </div>
+
+        <!-- Stages list -->
+        <div class="bg-white rounded-3xl shadow-xl p-5 border-4 border-amber-200">
+          <p class="inline-flex items-center gap-2 text-xs font-semibold text-amber-800 uppercase tracking-wide mb-3">
+            <span
+              class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-300 text-amber-900 text-xs font-bold"
+            >
+              2
+            </span>
+            Learn the stages
+          </p>
+          <ul class="space-y-2 text-sm text-slate-800">
+            <li class="flex items-start gap-2">
+              <span class="mt-0.5 text-lg">1</span>
+              <span><span class="font-semibold">Egg / Eggs:</span> The life starts inside an egg.</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="mt-0.5 text-lg">2 </span>
+              <span><span class="font-semibold">Baby form:</span> A larva or tadpole that mostly grows.</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="mt-0.5 text-lg">3</span>
+              <span><span class="font-semibold">Changing form:</span> Big body changes happen.</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="mt-0.5 text-lg">4</span>
+              <span><span class="font-semibold">Adult:</span> The grown animal can have babies.</span>
+            </li>
+          </ul>
+        </div>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
